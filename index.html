@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fondamenti di system design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eceaf2);--mut:light-dark(#55545e,#a9a9bb);--blue:light-dark(#1d2bd8,#97a1ff);--hero:light-dark(#1d2bd8,#141c86);--field:light-dark(#eceefd,#161930);--line:light-dark(#c9cbdc,#383b58);--ok:light-dark(#08703c,#5fd195);--no:light-dark(#b8231a,#ff9187);--serif:Spectral,"Noto Serif",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,4vw,60px);padding-inline:max(5vw,16px)}
+.in{max-width:1180px;margin-inline:auto}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.4vw,52px)}
+h2{font-size:clamp(30px,3.4vw,42px)}
+h3{font-size:22px;line-height:1.25}
+p{margin:0 0 .8em;max-width:68ch}
+a{color:var(--blue)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em}
+code{overflow-wrap:anywhere}
+.hero{background:var(--hero);color:#fff;padding-bottom:28px}
+.hero p{margin-top:14px}
+.hero a{color:#fff}
+.scroll{overflow-x:auto}
+.map{margin-top:20px}
+.map svg{display:block;width:100%;min-width:860px;height:auto}
+.map .box{fill:#ffffff1c;stroke:#ffffffb0;stroke-width:1.5}
+.map .wire{stroke:#ffffffa8;stroke-width:2;fill:none}
+.map text{fill:#fff;font-size:15px;text-anchor:middle}
+.map a rect{fill:#fff}
+.map a text{fill:#1d2bd8;font-weight:600}
+.map a:hover rect,.map a:focus-visible rect{fill:#ffe45c}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding-inline:max(calc(5vw - 10px),6px)}
+nav a{flex:none;padding:12px 10px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+nav a:hover{color:var(--blue);text-decoration:underline}
+.study{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px clamp(28px,5vw,72px);align-items:start}
+.study.in{max-width:none;padding-inline:max(5vw,16px,calc((100% - 1180px)/2))}
+.study h2{grid-column:1/-1;margin-bottom:4px}
+.study dl{margin:0}
+dt{font-weight:600}
+dd{margin:0 0 .8em;max-width:68ch}
+figure{margin:0}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+figure text{fill:var(--ink);font-size:14px;text-anchor:middle}
+.s{fill:var(--field);stroke:var(--blue);stroke-width:1.5}
+.w{stroke:var(--mut);stroke-width:1.5;fill:none}
+.b{stroke:var(--blue);stroke-width:3;fill:none}
+.hot{fill:var(--blue)}
+figure text.hi{fill:var(--bg);font-weight:600}
+figure text.l{text-anchor:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.two{display:grid;gap:22px}
+.two b{display:block;margin-bottom:2px}
+.bar{display:grid;grid-template-columns:9.5em 1fr 6em;gap:12px;align-items:center;margin-bottom:10px;font-size:15px}
+.bar i{display:block;height:20px;background:var(--blue)}
+.pr{padding-top:0}
+.pr ol{margin:16px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 clamp(28px,5vw,72px)}
+.pr li{counter-increment:n;display:grid;grid-template-columns:2em 1fr;padding-block:14px;border-top:1px solid var(--line)}
+.pr li::before{content:counter(n);font:600 22px/1.15 var(--serif);color:var(--blue)}
+.pr b{display:block}
+.ex{background:var(--field)}
+.q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px clamp(24px,4vw,56px);padding-block:26px;border-top:1px solid var(--line)}
+.q:first-of-type{margin-top:18px}
+.q>div:first-child p{margin:0}
+.q small{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.q pre{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit;border-radius:6px}
+button{min-height:44px;padding:9px 14px;background:var(--bg);border:1px solid var(--line);cursor:pointer;text-align:left}
+button:hover:not(:disabled){border-color:var(--blue)}
+button:disabled{cursor:default}
+button.go{background:var(--blue);border-color:var(--blue);color:var(--bg);font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hero :focus-visible{outline-color:#ffe45c}
+.opts{display:grid;gap:8px}
+.ok{border:2px solid var(--ok)!important}
+.no{border:2px solid var(--no)!important}
+.sel{background:var(--blue);color:var(--bg)}
+.out{margin:12px 0 0}
+.out b.y{color:var(--ok)}
+.out b.n{color:var(--no)}
+.row{padding-block:10px;border-bottom:1px solid var(--line)}
+.row:first-child{padding-top:0}
+.row:last-child{border:0}
+.row>p{margin:0 0 6px}
+.row .out{margin:8px 0 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input{height:44px;width:9em;padding:0 12px;background:var(--bg);border:1px solid var(--mut)}
+textarea{display:block;width:100%;min-height:110px;padding:12px;background:var(--bg);border:1px solid var(--mut);resize:vertical;margin-bottom:10px}
+.out ul{margin:6px 0 0;padding-left:1.2em}
+.out li{margin-bottom:4px}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:14px}
+.lab svg{width:100%;height:auto;display:block}
+.lab .bar{grid-template-columns:2.4em 1fr 3.6em;gap:8px;margin-bottom:4px;font-size:14px}
+.lab .bar i{height:14px}
+.big{font:600 34px/1.1 var(--serif);display:block}
+.nums{display:flex;gap:28px;flex-wrap:wrap;margin-top:14px}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:820px){.study,.q{grid-template-columns:minmax(0,1fr)}.lab{grid-template-columns:minmax(0,1fr)}.lab svg{max-width:340px;margin:auto}}
+@media(max-width:480px){.bar{grid-template-columns:7em 1fr 5em}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="in">
+<h1>Nove concetti di system design, con esercizi</h1>
+<p>L'esempio è un'app per condividere foto, tipo Instagram. Lo schema mostra dove entra in gioco ogni concetto: clicca per andarci.</p>
+<div class="map scroll"><svg viewBox="0 0 1160 430" role="group" aria-label="Schema dell'app con i nove concetti">
+<path class="wire" d="M130 220H360M500 220H690M430 180V70H690M130 280L360 370M500 370H690M940 220H1010"/>
+<rect class="box" x="36" y="120" width="94" height="190" rx="14"/><path class="wire" d="M70 296H96"/><text x="83" y="205">Telefono</text>
+<rect class="box" x="360" y="180" width="140" height="80" rx="6"/><text x="430" y="225">Server API</text>
+<rect class="box" x="690" y="40" width="140" height="60" rx="6"/><text x="760" y="75">Redis</text>
+<g id="cyl"></g>
+<rect class="box" x="360" y="340" width="140" height="60" rx="6"/><text x="430" y="375">CDN</text>
+<rect class="box" x="690" y="340" width="250" height="60" rx="6"/><text x="815" y="375">Object storage (foto)</text>
+<g id="pins"></g>
+</svg></div>
+</div></header>
+<nav class="scroll" id="nav" aria-label="Sezioni"></nav>
+<main id="main">
+
+<section id="api"><div class="study band in">
+<h2>API design</h2>
+<dl>
+<dt>REST è il default</dt><dd>Ogni risorsa ha un URL, il metodo HTTP dice cosa fai. Scegli gRPC, GraphQL o WebSocket solo se hai un motivo da dire. In un colloquio bastano 4 o 5 endpoint in un paio di minuti.</dd>
+<dt>Pagina le liste</dt><dd>Con un numero di pagina il server salta le prime N righe: se la lista cambia, le pagine scorrono. Con un cursor il client rimanda la posizione dell'ultimo elemento visto e il server restituisce quelli successivi. Per un feed serve il cursor. Se due post possono avere lo stesso timestamp, metti nel cursor anche l'ID.</dd>
+<dt>Non fidarti del client</dt><dd>Chi è l'utente lo dicono le credenziali nell'header, mai un campo della richiesta.</dd>
+<dt>JWT o sessione</dt><dd>Il JWT è firmato dal server e si verifica senza leggere il database, ma resta valido fino alla scadenza. La sessione è un ID opaco: richiede una lettura a ogni chiamata, ma la revochi cancellandola.</dd>
+</dl>
+<figure><table><thead><tr><th>Endpoint</th><th>Cosa fa</th></tr></thead><tbody>
+<tr><td><code>POST /posts</code></td><td>Pubblica una foto</td></tr>
+<tr><td><code>GET /feed?cursor=...</code></td><td>Scorre il feed</td></tr>
+<tr><td><code>GET /users/{id}</code></td><td>Apre un profilo</td></tr>
+<tr><td><code>POST /posts/{id}/likes</code></td><td>Mette un like</td></tr>
+</tbody></table><figcaption>L'API dell'app. Chi mette il like si ricava dal token, quindi non compare.</figcaption></figure>
+</div></section>
+
+<section id="data"><div class="study band in">
+<h2>Data modeling</h2>
+<dl>
+<dt>Parti da un database relazionale</dt><dd>La domanda utile non è "SQL o NoSQL?" ma "perché non un relazionale?". Postgres copre la maggior parte dei casi: transazioni, join, estensioni come pgvector.</dd>
+<dt>Transazioni</dt><dd>Se due modifiche devono riuscire insieme, devono stare nella stessa transazione. Tieni nello stesso database i dati che usi insieme, finché puoi.</dd>
+<dt>Normalizza, poi semmai denormalizza</dt><dd>Normalizzato: ogni dato sta in un posto solo e lo recuperi con una join. Denormalizzato: lo copi dove lo leggi, e ogni modifica va riportata su tutte le copie. Denormalizza quando la join è troppo costosa.</dd>
+<dt>Quando scegliere altro</dt><dd>Letture e scritture enormi con latenza minima: DynamoDB, Cassandra. Serie temporali: InfluxDB. Analisi su grandi volumi: Snowflake, ClickHouse. Attraversamenti molto profondi di grafi: Neo4j, ma serve di rado.</dd>
+</dl>
+<figure class="two"><div><b>Normalizzato</b><table><thead><tr><th>posts.id</th><th>author_id</th><th>caption</th></tr></thead><tbody><tr><td>1</td><td>7</td><td>Mare</td></tr><tr><td>2</td><td>7</td><td>Monti</td></tr></tbody></table><table><thead><tr><th>users.id</th><th>name</th></tr></thead><tbody><tr><td>7</td><td>Alice</td></tr></tbody></table></div>
+<div><b>Denormalizzato</b><table><thead><tr><th>posts.id</th><th>author_name</th><th>caption</th></tr></thead><tbody><tr><td>1</td><td>Alice</td><td>Mare</td></tr><tr><td>2</td><td>Alice</td><td>Monti</td></tr></tbody></table></div></figure>
+</div></section>
+
+<section id="net"><div class="study band in">
+<h2>Networking</h2>
+<dl>
+<dt>Usa la cosa più semplice che funziona</dt><dd>HTTP per richiesta e risposta. Se basta un aggiornamento ogni tanto, polling. Se il server deve avvisare il client subito, Server-Sent Events (SSE). WebSocket solo se entrambi mandano messaggi in tempo reale.</dd>
+<dt>Le connessioni aperte sono stato</dt><dd>Con SSE e WebSocket ogni client è legato a un server. Se quel server muore, migliaia di client si ricollegano insieme e possono buttare giù il successivo. Rimedio: attesa casuale prima di riconnettersi (jitter) e load balancer.</dd>
+<dt>La distanza si paga sempre</dt><dd>Andata e ritorno tra New York e Londra costa circa 70-80 ms, prima di qualsiasi lavoro del server. Tieni server e database vicini agli utenti, e le foto su una CDN.</dd>
+</dl>
+<figure><svg viewBox="0 0 460 300" role="img" aria-label="HTTP: una richiesta e una risposta. SSE: una richiesta e molti eventi. WebSocket: messaggi nei due sensi.">
+<defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="hot"/></marker></defs>
+<g id="lanes"></g></svg><figcaption>Il tempo scorre verso il basso.</figcaption></figure>
+</div></section>
+
+<section id="index"><div class="study band in">
+<h2>Database indexing</h2>
+<dl>
+<dt>Cos'è</dt><dd>Una copia ordinata di una o più colonne, tenuta ad albero. Senza indice il database legge tutta la tabella; con l'indice scende pochi livelli e trova le righe.</dd>
+<dt>B-tree o hash</dt><dd>Il B-tree è il default: gestisce uguaglianze e intervalli. L'hash index gestisce solo uguaglianze.</dd>
+<dt>Indice composto</dt><dd>Serve quando una query filtra su più colonne. Metti prima quelle con uguaglianza, poi quella con l'intervallo. L'ordine conta: l'indice è ordinato per la prima colonna, e solo a parità di quella per la seconda.</dd>
+<dt>Quali creare</dt><dd>Parti dalle letture che fai davvero. Ogni indice occupa spazio e rallenta le scritture, perché va aggiornato anche lui.</dd>
+</dl>
+<figure><svg viewBox="0 0 460 260" role="img" aria-label="B-tree: si scende dalla radice alla foglia che contiene il 123"><path class="w" d="M230 50L80 110M230 50L380 110M80 150L45 210M230 150L175 210M230 150L305 210M380 150L415 210"/><path class="b" d="M230 50V110M230 150V210"/>
+<g id="tree"></g></svg><figcaption>Cerco user_id = 123: tre pagine lette, il resto non viene toccato.</figcaption></figure>
+</div></section>
+
+<section id="cache"><div class="study band in">
+<h2>Caching</h2>
+<dl>
+<dt>Quando</dt><dd>Per dati letti spesso, che cambiano poco e costano molto da calcolare. Prima controlla gli indici: la cache aggiunge problemi di coerenza.</dd>
+<dt>Cache-aside</dt><dd>Cerchi in Redis. Se il dato c'è, lo restituisci. Se manca, leggi da Postgres, lo salvi in Redis con una scadenza (TTL) e lo restituisci.</dd>
+<dt>Dati vecchi</dt><dd>Quando scrivi, cancella la voce in cache. In più tieni un TTL breve. Dai comunque per scontato un po' di ritardo.</dd>
+<dt>Stampede</dt><dd>Una voce molto richiesta scade e tutte le richieste finiscono insieme sul database. Due rimedi: aggiornarla prima della scadenza, con una probabilità che cresce man mano che si avvicina; lasciare che una sola richiesta la aggiorni, mentre le altre usano il valore che c'è già.</dd>
+</dl>
+<figure><svg viewBox="0 0 460 250" role="img" aria-label="Le query al database restano basse finché la voce scade, poi hanno un picco"><path class="w" d="M40 20V200H440"/><path class="b" d="M40 188H238L246 40L276 46L290 188H440"/><path class="w" stroke-dasharray="4 5" d="M240 24V200"/><text x="240" y="222">la voce scade</text><text x="350" y="60">stampede</text><text x="130" y="175">risponde la cache</text><text x="420" y="222">tempo</text><text class="l" x="48" y="28">query al database</text></svg><figcaption>Andamento illustrativo.</figcaption></figure>
+</div></section>
+
+<section id="shard"><div class="study band in">
+<h2>Sharding</h2>
+<dl>
+<dt>Quando</dt><dd>Quando una singola istanza ben configurata non regge più. Pochi terabyte da soli non bastano come motivo: fai prima i conti.</dd>
+<dt>Shard key</dt><dd>Decide su quale nodo sta ogni dato. Con <code>user_id</code> i post di un utente stanno tutti insieme. Ragiona ad alta voce sia sulle scritture sia sulle letture: la chiave migliore può essere diversa.</dd>
+<dt>Come dividere</dt><dd>Hash: distribuisce bene le chiavi. Intervalli: tiene vicine le chiavi contigue. Directory: una tabella dice dove sta ogni gruppo, con più controllo ma una lettura in più.</dd>
+<dt>Cosa perdi</dt><dd>Le query su tutti i dati interrogano ogni shard. Le transazioni tra shard diventano molto difficili. Una chiave molto popolare crea uno shard sovraccarico (hot shard).</dd>
+</dl>
+<figure><svg viewBox="0 0 460 280" role="img" aria-label="Il profilo legge uno shard, le tendenze li leggono tutti"><g id="shards"></g></svg><figcaption>Shard key: user_id.</figcaption></figure>
+</div></section>
+
+<section id="ring"><div class="study band in">
+<h2>Consistent hashing</h2>
+<dl>
+<dt>Il problema</dt><dd>Con <code>hash(chiave) % N</code>, se cambia N cambia il risultato per quasi tutte le chiavi. Aggiungere un server vuol dire spostare quasi tutti i dati.</dd>
+<dt>L'anello</dt><dd>Server e chiavi hanno una posizione su un anello. Ogni chiave va al primo server che incontra in senso orario. Un server nuovo prende solo le chiavi del tratto prima di lui.</dd>
+<dt>Nodi virtuali</dt><dd>Con un solo punto per server i tratti sono di lunghezza molto diversa. Dando a ogni server molti punti, il carico si distribuisce meglio.</dd>
+<dt>Dove si usa</dt><dd>Database, cache, e per assegnare gli utenti ai server di chat. Spostare dati resta costoso: occupa la rete e carica sia chi manda sia chi riceve.</dd>
+</dl>
+<figure><svg viewBox="0 0 460 300" role="img" aria-label="Anello con tre server; la chiave va al server successivo in senso orario"><circle class="w" cx="230" cy="150" r="105"/><path class="b" d="M156 76A105 105 0 0 1 230 45" marker-end="url(#m)"/><circle class="s" cx="230" cy="45" r="20"/><circle class="s" cx="321" cy="203" r="20"/><circle class="s" cx="139" cy="203" r="20"/><circle class="hot" cx="156" cy="76" r="8"/><text x="230" y="50">A</text><text x="321" y="208">B</text><text x="139" y="208">C</text><text x="112" y="66">chiave</text></svg><figcaption>La chiave va in senso orario fino ad A.</figcaption></figure>
+</div></section>
+
+<section id="cap"><div class="study band in">
+<h2>CAP theorem</h2>
+<dl>
+<dt>Cosa dice</dt><dd>Quando due parti del sistema non riescono a parlarsi (partizione), non puoi garantire insieme coerenza forte e disponibilità. Le partizioni capitano: devi scegliere cosa cedere.</dd>
+<dt>Coerenza eventuale</dt><dd>Le copie possono divergere per un po'. Quando le modifiche si fermano e la replica recupera, tornano uguali.</dd>
+<dt>Si decide per operazione</dt><dd>Non per tutto il sistema. Chiediti cosa succede se il dato è vecchio: una didascalia vecchia non fa danni, un permesso vecchio mostra foto private a un estraneo. Vale per ogni copia: repliche, cache, indici di ricerca.</dd>
+<dt>Anche a rete sana c'è un costo</dt><dd>Aspettare la conferma di un'altra regione aggiunge latenza. È la parte in più descritta da PACELC.</dd>
+</dl>
+<figure><svg viewBox="0 0 460 300" role="img" aria-label="Il collegamento tra US ed EU è interrotto: Bob riceve un errore oppure la didascalia vecchia"><rect class="s" x="20" y="30" width="150" height="76" rx="6"/><text x="95" y="62">Database US</text><text x="95" y="86">"Tramonto"</text><rect class="s" x="290" y="30" width="150" height="76" rx="6"/><text x="365" y="62">Database EU</text><text x="365" y="86">"Trmonto"</text><path class="w" d="M170 68H215M245 68H290"/><path class="b" d="M218 54L242 82M242 54L218 82"/><text x="95" y="132">Alice corregge qui</text><text x="365" y="132">Bob legge qui</text><path class="w" d="M365 144V165M130 190V165H365M335 165V190"/><rect class="s" x="20" y="190" width="205" height="76" rx="6"/><text x="122" y="222">Attende o dà errore</text><text x="122" y="246">vince la coerenza</text><rect class="s" x="235" y="190" width="205" height="76" rx="6"/><text x="337" y="222">Mostra "Trmonto"</text><text x="337" y="246">vince la disponibilità</text></svg></figure>
+</div></section>
+
+<section id="num"><div class="study band in">
+<h2>Numeri da sapere</h2>
+<dl>
+<dt>Fai un conto solo se cambia una decisione</dt><dd>Stima il carico, confrontalo con quello che regge una macchina, lascia margine per picchi e guasti. Dieci minuti di calcoli che non cambiano il progetto sono persi, e lo è anche chiedere 100 shard senza averne fatto nessuno.</dd>
+<dt>Throughput indicativo</dt><dd>Database ben configurato: decine di migliaia di query semplici al secondo. Redis: 100.000 o più operazioni semplici. Una query con join tra tabelle grandi: anche solo poche centinaia al secondo.</dd>
+<dt>Un giorno</dt><dd>Ha 86.400 secondi. Usa 100.000: il conto si fa a mente e l'ordine di grandezza è giusto.</dd>
+<dt>Storage</dt><dd>100 GB o pochi TB stanno su una macchina. Conta quanto velocemente crescono. I file grandi vanno in object storage, nel database resta il riferimento.</dd>
+</dl>
+<figure><div class="bar"><span>Memoria</span><i style="width:25%"></i><span>100 ns</span></div><div class="bar"><span>SSD locale</span><i style="width:62%"></i><span>100 µs</span></div><div class="bar"><span>Rete, stesso data center</span><i style="width:75%"></i><span>1 ms</span></div><div class="bar"><span>Rete, oltre oceano</span><i style="width:98%"></i><span>75 ms</span></div><figcaption>Tempi indicativi in scala logaritmica: un quarto di barra vale 100 volte tanto.</figcaption></figure>
+</div></section>
+
+<section id="all"><div class="study band in" style="padding-bottom:28px">
+<h2>Simulazione di colloquio</h2>
+<div><p>Altro sistema, stessi concetti: progetta la vendita di biglietti per concerti. Un evento ha 50.000 posti e all'apertura ci sono 2 milioni di persone collegate, che vedono la mappa dei posti aggiornarsi.</p></div>
+<div><p>Rispondi a voce o per iscritto come faresti davanti a chi ti intervista, poi confronta con la traccia. Sono possibili altre risposte valide, se le motivi.</p></div>
+</div></section>
+</main>
+<footer class="band"><div class="in">Basata sul video <a href="https://www.youtube.com/watch?v=uLFH_G3ATWQ">9 Core Concepts for System Design Interviews</a> di Hello Interview. Dati ed esercizi sono esempi.</div></footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const names={api:"API design",data:"Data modeling",net:"Networking",index:"Indexing",cache:"Caching",shard:"Sharding",ring:"Consistent hashing",cap:"CAP theorem",num:"Numeri",all:"Simulazione"};
+$("#nav").innerHTML=Object.entries(names).map(([k,v])=>`<a href="#${k}">${v}</a>`).join("");
+const cyl=(x,t)=>`<path class="box" d="M${x} 190a35 10 0 0 1 70 0v62a35 10 0 0 1 -70 0zM${x} 190a35 10 0 0 0 70 0"/><text x="${x+35}" y="232">${t}</text>`;
+$("#cyl").innerHTML=cyl(690,"Shard 1")+cyl(780,"Shard 2")+cyl(870,"Shard 3")+cyl(1010,"EU");
+$("#pins").innerHTML=[["num",83,92,86],["api",430,158,110],["net",245,220,108],["cache",895,70,86],["data",750,158,128],["index",735,288,92],["shard",845,288,92],["ring",595,220,164],["cap",975,158,118]].map(([k,x,y,w])=>`<a href="#${k}"><rect x="${x-w/2}" y="${y-15}" width="${w}" height="30" rx="15"/><text x="${x}" y="${y+5}">${names[k]}</text></a>`).join("");
+const arrow=(x,y,d)=>`<path class="b" style="stroke-width:2" d="M${x-(d*42)} ${y}L${x+(d*42)} ${y+12}" marker-end="url(#m)"/>`;
+$("#lanes").innerHTML=[["HTTP",80,[1,-1]],["SSE",230,[1,-1,-1,-1,-1]],["WebSocket",380,[1,-1,1,1,-1,1]]].map(([t,x,a])=>`<text x="${x}" y="18" style="font-weight:600">${t}</text><text x="${x-48}" y="44">client</text><text x="${x+46}" y="44">server</text><path class="w" d="M${x-48} 54V285M${x+48} 54V285"/>`+a.map((d,i)=>arrow(x,68+i*36,d)).join("")).join("");
+const node=(x,y,w,t,h)=>`<rect class="${h?"hot":"s"}" x="${x-w/2}" y="${y}" width="${w}" height="40" rx="5"/><text class="${h?"hi":""}" x="${x}" y="${y+25}">${t}</text>`;
+$("#tree").innerHTML=node(230,10,110,"100 | 200",1)+node(80,110,90,"40 | 70")+node(230,110,100,"120 | 160",1)+node(380,110,100,"240 | 280")+node(45,210,62,"1-39")+node(145,210,80,"100-119")+node(238,210,86,"120-159",1)+node(330,210,80,"160-199")+node(418,210,68,"280+");
+const lane=(y,t,all)=>`<rect class="s" x="10" y="${y+30}" width="120" height="50" rx="6"/><text x="70" y="${y+60}">${t}</text>`+[0,1,2,3].map(i=>{const h=all||i==1,yy=y+i*32;return `${h?`<path class="b" style="stroke-width:2" d="M130 ${y+55}L300 ${yy+13}" marker-end="url(#m)"/>`:""}<rect class="${h?"hot":"s"}" x="305" y="${yy}" width="140" height="26" rx="4"/><text class="${h?"hi":""}" x="375" y="${yy+18}">Shard ${i+1}</text>`}).join("");
+$("#shards").innerHTML=lane(4,"Un profilo",false)+lane(148,"Tendenze",true);
+
+const mc=(q,opts,ok,why)=>({t:"mc",q,opts,ok,why});
+const cl=(q,opts,rows)=>({t:"cl",q,opts,rows});
+const nu=(q,unit,lo,hi,why)=>({t:"nu",q,unit,lo,hi,why});
+const op=(q,pts)=>({t:"op",q,pts});
+const E={
+api:[
+mc("Il feed mostra 3 post per pagina, dal più recente. Leggi la pagina 1: P9, P8, P7. Intanto arrivano P10 e P11. Cosa restituisce <code>GET /feed?page=2</code>?",["P6, P5, P4","P8, P7, P6","P11, P10, P9","P7, P6, P5"],1,"Ora la lista è P11, P10, P9, P8, P7, P6... Saltando i primi 3 riparti da P8: rivedi P8 e P7."),
+mc("Stessa situazione, ma chiami <code>GET /feed?cursor=P7</code>. Cosa ricevi?",["P11, P10, P9","P8, P7, P6","P7, P6, P5","P6, P5, P4"],3,"Il cursor chiede i post più vecchi di P7. Quelli nuovi in cima non spostano nulla."),
+mc("Qual è il problema più grave di questa richiesta?<pre>POST /posts/42/likes\nAuthorization: Bearer ...\n\n{ \"userId\": 7 }</pre>",["Dovrebbe essere una PUT su /likes/42","Manca il cursor per paginare i like","Il server potrebbe usare l'utente scritto dal client","Il token andrebbe spostato nel corpo"],2,"Chiunque può scrivere un altro ID e agire al posto suo. L'utente si legge dal token verificato, e <code>userId</code> va tolto."),
+cl("JWT o sessione?",["JWT","Sessione"],[["Il server verifica l'identità senza leggere il database",0,"Basta controllare la firma."],["Togliere subito l'accesso è semplice",1,"Cancelli la sessione e la chiamata dopo fallisce."],["Il client può leggerne il contenuto, ma non modificarlo",0,"Un JWT comune è firmato, non cifrato: non metterci segreti."],["Ogni chiamata costa una lettura in più",1,"Il server deve cercare a chi corrisponde l'ID."]]),
+op("Usi i JWT. Un utente viene bannato: come gli togli l'accesso subito?",["Un JWT già emesso resta valido fino alla scadenza.","Scadenza breve, per esempio 10 minuti, più un refresh token che puoi revocare: resta una finestra di pochi minuti.","Per bloccarlo subito serve una lista di token revocati, controllata a ogni chiamata. Così però torna la lettura che volevi evitare.","Se la revoca immediata è un requisito, la sessione è più semplice."])
+],
+data:[
+cl("Quale database scegli come punto di partenza?",["Postgres","DynamoDB / Cassandra","Serie temporali","Data warehouse"],[["Ordini e pagamenti di un negozio",0,"Servono transazioni."],["Contatori di like con un volume enorme di scritture e pochi ms a disposizione",1,"Accesso semplice per chiave, scala molto alta: conviene un database distribuito."],["Uso della CPU di 50.000 server, ogni 10 secondi",2,"Dati ordinati nel tempo, letti per finestre e aggregati."],["Report su tre anni di vendite, con miliardi di righe da scandire",3,"È analisi: meglio tenerla lontana dal database dell'app."],["Chi segue chi in un social, con query \"seguiti da X\"",0,"È un grafo, ma la query è una semplice ricerca per chiave. Neo4j serve per attraversamenti profondi."]]),
+mc("Trasferisci 10 euro da Alice a Bob. I conti stanno in due database diversi e il servizio si blocca dopo l'addebito ad Alice. Cosa succede?",["Il primo database annulla da solo l'addebito","Ad Alice mancano 10 euro e Bob non li ha","Bob li riceve appena legge il suo saldo","Entrambi i saldi tornano a prima"],1,"Ogni database garantisce solo le proprie transazioni. Con i conti nello stesso database, addebito e accredito stanno in una transazione sola."),
+mc("In quale caso ha più senso copiare il nome dell'autore dentro ogni post?",["Il nome cambia spesso e i post si leggono poco","La tabella dei post è ancora piccola","Il nome deve essere sempre aggiornato ovunque","La join pesa troppo e il nome cambia di rado"],3,"Risparmi una join a ogni lettura e paghi solo quando il nome cambia. Quel giorno devi aggiornare tutti i post dell'autore, e per un po' vedrai nomi vecchi e nuovi insieme."),
+op("Per l'app di foto: perché Postgres e non DynamoDB?",["Utenti, post, commenti e follower sono dati collegati: le join servono.","Le transazioni tengono allineate le modifiche che devono avvenire insieme.","Le query cambieranno: con Postgres aggiungi un indice, con DynamoDB devi conoscere prima i modi in cui leggerai i dati.","Limite da dire: se i like superano quello che regge un'istanza, sposti quella parte su un database distribuito, non tutto."])
+],
+net:[
+cl("Scegli il protocollo più semplice che basta.",["HTTP","SSE","WebSocket"],[["Caricare il feed",0,"Una richiesta, una risposta."],["Mostrare \"A Bob piace la tua foto\" mentre l'app è aperta",1,"Parla solo il server."],["Chat con indicatore \"sta scrivendo\"",2,"Entrambi mandano messaggi continuamente."],["Prezzi delle azioni in tempo reale",1,"Il client guarda e basta."],["Pubblicare una foto",0,"È un normale upload."],["Gioco multiplayer nel browser",2,"Mosse e stato viaggiano nei due sensi, di continuo."]]),
+nu("Un server con 50.000 connessioni SSE muore. Ogni client aspetta un tempo casuale tra 0 e 20 secondi prima di ricollegarsi. Quante riconnessioni al secondo arrivano in media?","al secondo",2500,2500,"50.000 / 20 = 2.500 al secondo. Senza attesa casuale arriverebbero quasi tutte nello stesso istante."),
+nu("Per aprire il feed, il server a Londra interroga 3 volte, una dopo l'altra, un database a New York. Ogni andata e ritorno costa 75 ms e ogni query 5 ms. Quanto ci mette in tutto?","ms",240,240,"3 × (75 + 5) = 240 ms. Un indice che porta le query a 1 ms ne fa risparmiare solo 12. Conviene avvicinare i dati o fare un solo viaggio."),
+op("Hai proposto WebSocket per le notifiche dei like. \"Servono davvero?\"",["No: il client non deve mandare nulla in tempo reale, quindi basta SSE.","Se va bene un ritardo di qualche decina di secondi, basta il polling.","SSE tiene comunque connessioni aperte: servono load balancer e riconnessione con attesa casuale.","Passerei a WebSocket se aggiungessimo una chat."])
+],
+index:[
+mc("Quale indice serve meglio questa query?<pre>SELECT * FROM posts\nWHERE user_id = 123\n  AND created_at >= '2026-12-01'</pre>",["(created_at)","(created_at, user_id)","(user_id, created_at)","(user_id) di tipo hash"],2,"Prima l'uguaglianza, poi l'intervallo: il database va all'utente 123 e legge un tratto contiguo di date. Con <code>(created_at, user_id)</code> scorrerebbe i post di tutti da dicembre in poi."),
+cl("Hai solo l'indice B-tree <code>(user_id, created_at)</code>. Queste query lo sfruttano bene?",["Sì","No"],[["<code>WHERE user_id = 123</code>",0,"È la prima colonna dell'indice."],["<code>WHERE user_id = 123 ORDER BY created_at DESC LIMIT 20</code>",0,"Le righe dell'utente sono già ordinate per data."],["<code>WHERE created_at >= '2026-12-01'</code>",1,"Manca la prima colonna: le date sono ordinate solo dentro ciascun utente."],["<code>WHERE caption = 'Mare'</code>",1,"La colonna non è nell'indice."]]),
+nu("Ogni pagina di un B-tree punta a 500 pagine o righe. Quanti livelli servono per raggiungere un miliardo di righe?","livelli",4,4,"500³ = 125 milioni, non basta. 500⁴ = 62,5 miliardi. Quattro letture invece di un miliardo di righe."),
+mc("Un collega vuole un indice su ogni colonna, \"così è tutto veloce\". Qual è l'obiezione principale?",["Ogni scrittura deve aggiornare anche gli indici","Le letture per chiave primaria smettono di funzionare","Gli indici valgono solo per le colonne numeriche","Postgres ne permette uno solo per tabella"],0,"In più occupano spazio. Crea quelli che servono alle query reali."),
+op("La pagina profilo impiega 3 secondi. Da dove parti?",["Guardo la query e il suo piano di esecuzione (<code>EXPLAIN ANALYZE</code>).","Se legge tutta la tabella dei post, aggiungo un indice su <code>(user_id, created_at)</code>.","Misuro di nuovo.","Solo se resta lenta o il carico è troppo alto, penso a una cache."])
+],
+cache:[
+{t:"or",q:"La voce non è in cache. Clicca i passi di cache-aside nell'ordine giusto.",steps:["Salva il risultato in Redis con un TTL","Cerca la voce in Redis","Restituisci il risultato all'utente","Leggi il dato da Postgres"],ord:[1,3,0,2],why:"La prossima richiesta troverà la voce e salterà Postgres."},
+nu("Arrivano 20.000 letture al secondo e la cache risponde al 95%. Quante arrivano al database?","al secondo",1000,1000,"Il 5% di 20.000 è 1.000. Se la cache scendesse al 90% diventerebbero 2.000, il doppio."),
+nu("Un profilo riceve 5.000 richieste al secondo. La sua voce scade e ricalcolarla richiede 200 ms. Senza protezioni, quante richieste finiscono sul database prima che la cache si riempia di nuovo?","richieste",1000,1000,"5.000 × 0,2 = 1.000 query uguali, quasi insieme. Se il database rallenta, i 200 ms si allungano e il numero cresce. Con un solo aggiornamento alla volta sarebbe 1."),
+mc("Alice corregge una didascalia. Il TTL è di 10 minuti e il codice non tocca la cache. Cosa vede Bob?",["Subito il testo nuovo","Un errore finché la voce scade","Un post vuoto fino al ricalcolo","Il vecchio testo, anche per 10 minuti"],3,"Dopo la scrittura su Postgres cancella la voce in cache. Tieni comunque il TTL: ti copre se la cancellazione fallisce."),
+cl("Puoi usare il valore in cache?",["Sì","No"],[["Profilo di una celebrità",0,"Letto moltissimo, cambia poco."],["Posti rimasti, nel momento dell'acquisto",1,"Venderesti due volte lo stesso posto. Decide il database."],["Post più popolari del giorno",0,"Costa molto calcolarli e un ritardo non fa danni."],["Saldo con cui autorizzi un bonifico",1,"Un valore vecchio fa spendere soldi che non ci sono."]]),
+op("Redis cade. Cosa succede alla tua app?",["Tutte le letture vanno sul database, che era dimensionato solo per quelle non coperte dalla cache.","Prevenzione: una replica di Redis che subentra.","Protezione: limitare le richieste verso il database e rifiutare o semplificare quelle in eccesso, per esempio con un feed ridotto.","Al ritorno la cache è vuota: va riempita gradualmente, altrimenti hai uno stampede su tutto."])
+],
+shard:[
+cl("I post sono divisi per <code>user_id</code>. Quanti shard tocca ogni operazione?",["Uno","Molti o tutti"],[["Aprire il profilo di un utente",0,"I suoi post stanno insieme."],["Pubblicare un post",0,"Va sullo shard dell'autore."],["Post di tendenza in tutto il mondo",1,"Devi chiedere a ogni shard e unire i risultati."],["Costruire il feed di chi segue 300 persone",1,"Gli autori sono sparsi su molti shard."]]),
+mc("Hai 10.000 scritture semplici al secondo e 100 GB di dati. Cosa proponi?",["Un'istanza ben configurata con una replica","16 shard divisi per user_id","Uno shard per ogni paese","100 shard, per non doverci tornare"],0,"Una macchina può reggere questo carico. La replica serve se il primo database cade. Lo sharding lo prepari quando i numeri mostrano che non basta più."),
+mc("Hai 16 shard, divisi con l'hash di <code>user_id</code>. Una star riceve il 30% di tutte le letture. Passi a 32 shard: risolvi?",["Sì, il suo carico si dimezza","Sì, ma solo con i nodi virtuali","No, resta tutta su uno shard","No, servirebbe dividere per intervalli"],2,"Una chiave sta sempre su un nodo solo. Per le letture aiutano cache e repliche. Per le scritture puoi dividere i dati di quell'utente su più chiavi."),
+cl("A quale metodo si riferisce?",["Hash","Intervalli","Directory"],[["Sparge le chiavi in modo uniforme",0,"Ma perdi l'ordine tra chiavi vicine."],["Leggere tutte le chiavi da 1.000 a 2.000 tocca pochi nodi",1,"Le chiavi contigue stanno insieme."],["Puoi spostare un singolo cliente su un nodo dedicato",2,"Cambi una riga della tabella. Il costo è una lettura in più."],["Dividendo per data, tutte le scritture di oggi vanno sullo stesso nodo",1,"È il rischio tipico degli intervalli."]]),
+op("Come fai lo sharding dei post, e cosa diventa lento?",["Prima il motivo: la stima di scritture supera quello che regge un'istanza.","Shard key <code>user_id</code>, con hash: distribuisce le scritture e tiene insieme i post di un utente.","Resta veloce: profilo e pubblicazione, uno shard ciascuno.","Diventa lento: feed e tendenze. Li preparo in anticipo e li leggo già pronti.","Rischio: gli utenti famosi. Li copro con cache e repliche."])
+],
+ring:[
+nu("Assegni le chiavi con <code>hash % N</code> e passi da 8 a 9 server. Circa che percentuale di chiavi cambia server?","%",87,90,"Resta ferma solo una chiave su 9, quindi se ne sposta circa l'89%."),
+nu("Stesso passaggio da 8 a 9, ma con consistent hashing e nodi virtuali. Che percentuale si sposta?","%",10,13,"Circa 1/9, cioè l'11%: solo le chiavi che prende il server nuovo."),
+{t:"lab",q:"Verifica le due risposte: aggiungi un server. Poi passa a un solo punto per server e guarda come cambia il carico."},
+mc("Su un anello da 0 a 99 i server sono A = 10, B = 40, C = 75. A chi va la chiave in posizione 80?",["A","B","C","A nessuno"],0,"Dopo 75 non ci sono altri server: si supera il 99, si riparte da 0 e si arriva ad A."),
+mc("Allo stesso anello aggiungi D = 60. Quali chiavi si spostano?",["Tutte quelle di C","Da 61 a 75, da C a D","Da 41 a 60, da C a D","Da 41 a 60, da B a D"],2,"Le chiavi tra 41 e 60 prima arrivavano fino a C, ora trovano D. Le altre non si muovono."),
+mc("Con un solo punto per server, un server cade. Chi prende il suo carico?",["Tutti gli altri, in parti uguali","Il server meno carico","Nessuno, finché non torna","Solo il successivo sull'anello"],3,"Il successivo può ritrovarsi con il doppio del lavoro. Con i nodi virtuali i punti del server caduto hanno vicini diversi, e il carico si divide."),
+op("\"Cosa succede quando aggiungi un server al cluster?\"",["Con il modulo si sposterebbero quasi tutti i dati.","Con consistent hashing si sposta circa 1/N, dove N è il nuovo numero di server.","I nodi virtuali fanno sì che le chiavi arrivino un po' da tutti i server.","Lo spostamento consuma rete e disco: lo faccio gradualmente, e i vecchi nodi rispondono finché la copia non è finita."])
+],
+cap:[
+cl("Coerenza forte, o va bene quella eventuale?",["Forte","Eventuale"],[["Didascalia di una foto",1,"Vederla vecchia per un po' non fa danni."],["Alice rende privato l'account",0,"Con un dato vecchio un estraneo vedrebbe le sue foto. Meglio un errore."],["Numero di like",1,"Nessuno nota se manca qualche like."],["Ultimo posto disponibile per un concerto",0,"Due copie che decidono da sole lo vendono due volte."],["Risultati di ricerca",1,"Un post può comparire qualche secondo dopo."],["Prelievo da un conto",0,"Il saldo deve essere quello vero."]]),
+mc("Il collegamento tra US ed EU è interrotto. In EU arriva una lettura che richiede coerenza forte, e l'ultima versione può stare solo in US. Cosa fa il database EU?",["Risponde con il dato vecchio e lo segnala","Attende il collegamento o dà errore","Prende il dato dalla cache locale","Diventa principale e risponde subito"],1,"Non può sapere se il suo dato è aggiornato. Rispondendo rinuncerebbe alla coerenza, quindi rinuncia alla disponibilità."),
+mc("Un candidato dice: \"Il nostro sistema è AP\". Cosa manca?",["La scelta per ogni singola operazione","Il nome del database che userà","La prova che le partizioni non capitano","Il numero esatto di repliche"],0,"Nella stessa app il feed accetta dati vecchi, i permessi no. Va detto cosa succede in ciascun caso."),
+mc("La rete funziona. Ogni scrittura in US aspetta anche la conferma dall'EU. Cosa paghi?",["Coerenza, perché le copie divergono","Nulla, finché non c'è una partizione","Latenza, un viaggio oltre oceano a scrittura","Spazio, perché i dati raddoppiano"],2,"Sono decine di millisecondi in più ogni volta. Decidi quali operazioni meritano l'attesa."),
+op("\"US ed EU perdono il collegamento per 10 minuti. Cosa vedono gli utenti?\"",["Feed, didascalie e like: continuano a funzionare, con dati vecchi dell'altra regione.","Privacy e permessi: se non posso verificare il dato aggiornato, nego l'accesso o do errore.","Nuovi post: li accetto in locale, l'altra regione li vedrà dopo.","Al ritorno del collegamento le copie si riallineano. Se lo stesso dato è cambiato in entrambe, serve una regola per decidere quale tenere."])
+],
+num:[
+nu("100 milioni di utenti al giorno, ognuno apre il feed 20 volte. Quante richieste al secondo, in media?","al secondo",20000,23200,"2 miliardi / 100.000 secondi = 20.000 al secondo. Con 86.400 secondi sarebbero circa 23.000: la decisione non cambia."),
+nu("Ogni apertura del feed fa 10 query. Quante query al secondo sul database?","al secondo",200000,232000,"20.000 × 10 = 200.000 al secondo, e siamo ancora alla media: i picchi sono più alti."),
+mc("Un database regge decine di migliaia di query semplici al secondo e tu ne hai 200.000 in lettura. Qual è la prima mossa?",["Passare subito a 100 shard","Ridurre le query con cache e repliche","Cambiare linguaggio al server API","Spostare le foto nel database"],1,"Il carico è di letture ripetute: è il caso della cache. Lo sharding si valuta soprattutto quando sono le scritture a non stare su un nodo."),
+nu("Un milione di foto al giorno, 2 MB ciascuna. Quanti terabyte in un anno?","TB",700,750,"2 TB al giorno × 365 = 730 TB. In un anno e mezzo superi il petabyte."),
+mc("Dove metti quelle foto?",["In Postgres, dentro la riga del post","In Redis, per averle subito","Nel disco dei server API, con backup","In object storage, con il link nel database"],3,"Davanti metti una CDN, così ogni utente scarica le foto da un server vicino."),
+nu("100 milioni di utenti mettono 10 like al giorno a testa. Quante scritture al secondo, in media?","al secondo",10000,11600,"1 miliardo / 100.000 = 10.000 al secondo. È la zona in cui conviene ragionare sulle scritture: con picchi di 5 volte la media sono 50.000."),
+op("La tabella utenti ha 100 milioni di righe da 1 KB. \"Serve lo sharding?\"",["100 milioni × 1 KB = 100 GB: sta su una macchina.","Conta anche il traffico: il profilo si legge spesso ma cambia poco, quindi bastano indice, cache e repliche.","Niente sharding per questa tabella. Il conto interessante è su like e foto."])
+],
+all:[
+op("Quali endpoint ti servono?",["<code>GET /events?cursor=...</code>, <code>GET /events/{id}</code>, <code>GET /events/{id}/seats</code>, <code>POST /bookings</code>.","L'utente si ricava dal token, mai dal corpo della richiesta.","Anche il prezzo lo calcola il server: non accetto quello mandato dal client."]),
+op("Come modelli i dati e quale database usi?",["Tabelle: eventi, posti, prenotazioni, utenti.","Postgres: prenotare un posto è una transazione.","Un vincolo di unicità su evento e posto impedisce due prenotazioni valide per lo stesso posto."]),
+op("Come arrivano gli aggiornamenti della mappa dei posti?",["Il client guarda e basta: SSE, oppure polling ogni pochi secondi.","La prenotazione è una normale POST: WebSocket non serve.","Con 2 milioni di connessioni aperte servono molti server e riconnessione con attesa casuale."]),
+op("Quali indici crei?",["Posti: <code>(event_id, seat_number)</code>, per caricare la mappa di un evento.","Prenotazioni: <code>(user_id, created_at)</code>, per \"i miei biglietti\".","Eventi: <code>(event_date)</code>, per l'elenco dei prossimi."]),
+op("Fai i conti: con il polling ogni 5 secondi, quante letture arrivano? E quante scritture?",["Letture: 2 milioni / 5 = 400.000 al secondo. Troppe per un solo database.","Scritture: al massimo 50.000 posti venduti in tutto. Anche in un minuto sono circa 830 al secondo.","Il problema sono le letture, non le scritture. I tentativi falliti aumentano il carico, quindi conviene far entrare le persone un po' alla volta."]),
+op("Dove metti la cache, e come può andare storto?",["Dettagli dell'evento: cambiano poco, TTL lungo.","Mappa dei posti: TTL di uno o due secondi. Può essere un po' vecchia.","Acquisto: mai dalla cache, decide il database.","All'apertura arrivano tutti insieme: riempio la cache prima e lascio aggiornare la voce a una sola richiesta."]),
+op("Serve lo sharding?",["Per un evento solo, no: circa 830 scritture al secondo stanno su un'istanza.","Con moltissimi eventi dividerei per <code>event_id</code>: i posti di un evento restano insieme e la transazione tocca un solo shard.","Rischio: il concerto più richiesto crea uno shard sovraccarico.","Diventa lento \"i miei biglietti\", perché le prenotazioni di un utente sono sparse."]),
+op("Aggiungi server durante la vendita. Come distribuisci le connessioni SSE?",["Se una connessione può stare su qualsiasi server, basta il load balancer: le nuove vanno ai server più liberi.","Se voglio tenere insieme chi guarda lo stesso evento, uso consistent hashing: aggiungendo un server si sposta solo una piccola parte.","Un evento enorme va comunque diviso su più server."]),
+op("Due regioni perdono il collegamento. Cosa continua a funzionare?",["Pagine degli eventi e mappa: sì, anche con dati vecchi.","Prenotazione: solo dove si trova il database che decide per quell'evento. Altrove do errore.","Meglio una vendita rifiutata che due persone sullo stesso posto."])
+]};
+
+const P={
+api:[["Feed di foto","Crea un'API per pubblicare foto e leggerle in un feed, con paginazione a cursor."],
+["Feed con numeri di pagina","Rifai lo stesso feed con <code>page=N</code>. Pubblica post mentre scorri e trova i doppioni."],
+["Login","Crea un'API di login con JWT e una con sessioni. Banna un utente in entrambe e guarda quando perde l'accesso."],
+["Like sicuri","Crea un'API per i like che ricava l'utente dal token. Poi prova a mettere un like a nome di un altro."],
+["Prenotazioni di un ristorante","Decidi gli endpoint in 5 minuti, poi costruisci l'API."]],
+data:[["Social in Postgres","Modella utenti, post, commenti e follower. Scrivi le query per il profilo e per il feed."],
+["Trasferimento di denaro","Crea un'API che sposta soldi tra due conti. Bloccala a metà, con e senza transazione."],
+["Nome copiato nei post","Copia il nome dell'autore in ogni post e cambialo a un utente che ne ha 100.000. Confronta con la versione con join."],
+["Like in DynamoDB","Crea un contatore di like in Postgres e uno in DynamoDB. Confronta come cambiano tabelle e query."],
+["Monitor del PC","Registra l'uso della CPU ogni secondo in InfluxDB e crea un'API che dà la media al minuto."]],
+net:[["Notifiche dei like","Crea un'API di notifiche con il polling, poi rifalla con SSE. Confronta ritardo e numero di richieste."],
+["Chat","Crea una chat tra due persone con WebSocket, con l'indicatore \"sta scrivendo\"."],
+["Prezzi in tempo reale","Crea un servizio SSE che manda prezzi finti di azioni a più schermi."],
+["Server che muore","Tieni 1.000 connessioni SSE su due server dietro un load balancer e spegnine uno. Prova con e senza jitter."],
+["Database lontano","Aggiungi 75 ms di ritardo tra API e database. Prendi un endpoint con tre query in fila e rendilo veloce."]],
+index:[["Tabella enorme","Inserisci 10 milioni di post e cerca quelli di un utente, senza indice e con indice. Confronta con <code>EXPLAIN ANALYZE</code>."],
+["Post del mese","Crea un'API che dà i post di un utente in un mese. Trova l'indice composto giusto, poi prova le colonne al contrario."],
+["B-tree contro hash","Crea entrambi gli indici sulla stessa colonna. Prova una ricerca esatta e un intervallo."],
+["Il costo degli indici","Inserisci un milione di righe con 0, 3 e 8 indici. Misura i tempi."]],
+cache:[["Profilo veloce","Crea un'API per il profilo utente con Redis e cache-aside. Misura i tempi prima e dopo."],
+["Didascalia vecchia","Aggiungi un'API che modifica la didascalia di un post in cache. Fai comparire il dato vecchio, poi correggi."],
+["Stampede","Metti in cache una query lenta con TTL breve e manda 500 richieste insieme alla scadenza. Fai arrivare al database una query sola."],
+["Rinnovo anticipato","Sulla stessa voce, aggiungi il rinnovo casuale prima della scadenza."],
+["Redis spento","Spegni Redis sotto carico e fai in modo che l'API continui a rispondere."]],
+shard:[["Tre database","Crea un'API per i post che li divide su tre Postgres con l'hash di <code>user_id</code>."],
+["Profilo e tendenze","Aggiungi un endpoint per il profilo e uno per i post più popolari in assoluto. Confronta i tempi."],
+["Divisione per data","Rifai la divisione per intervalli di date e guarda su quale nodo finiscono le scritture."],
+["Trasloco","Crea una directory degli utenti e spostane uno su un altro shard mentre l'app funziona."],
+["La star","Manda il 30% delle letture su un solo utente. Trova lo shard sovraccarico e un rimedio."]],
+ring:[["Il modulo","Assegna 100.000 chiavi a 8 server con <code>hash % N</code>. Passa a 9 e conta quante si spostano."],
+["L'anello","Scrivi un anello di consistent hashing e ripeti la prova."],
+["Nodi virtuali","Aggiungili al tuo anello. Misura il carico di ogni server con 1, 10 e 100 punti."],
+["Cache su più Redis","Dividi una cache su tre Redis con il tuo anello. Aggiungi il quarto e guarda quante voci mancano."],
+["Server di chat","Assegna le stanze di una chat a tre server con l'anello. Spegnine uno e ricollega gli utenti."]],
+cap:[["Replica in ritardo","Collega una replica asincrona a Postgres. Scrivi sul principale, leggi subito dalla replica e trova il dato vecchio."],
+["Replica sincrona","Rendi sincrona la replica e misura le scritture. Poi spegnila e guarda cosa succede."],
+["Rete interrotta","Taglia il collegamento tra i due database. Fai in modo che le didascalie si leggano ancora e che i profili privati restino protetti."],
+["Ultimo posto","Crea un'API che vende un solo posto. Manda 100 acquisti insieme: deve riuscirne uno."]],
+num:[["Quanto regge","Misura quante richieste al secondo regge una tua API con una query semplice, con una join pesante e con Redis."],
+["La tua tabella delle latenze","Misura sul tuo PC memoria, SSD, una query locale e una chiamata a un server lontano."],
+["Stime in 5 minuti","Stima richieste al secondo e spazio per WhatsApp, YouTube e un accorciatore di link. Di' cosa cambia nel progetto."],
+["Upload di foto","Crea un'API che salva le foto in object storage e solo il riferimento in Postgres. Stima lo spazio dopo un anno."]],
+all:[["Vendita di biglietti","Costruisci una versione ridotta del sistema descritto sopra: mappa dei posti aggiornata e nessun posto venduto due volte."],
+["Accorciatore di link","Progettalo e costruiscilo. Quasi tutto il traffico è in lettura."],
+["App di foto","Unisci i pezzi delle altre sezioni: feed, like, notifiche, cache e foto in object storage."],
+["Chat di gruppo","Progettala e costruiscila con più server, in modo che i messaggi arrivino anche a chi è collegato a un altro."]]
+};
+const kind={mc:"Scegli la risposta",cl:"Classifica",nu:"Calcola",op:"Domanda aperta",or:"Metti in ordine",lab:"Prova"};
+const verdict=(ok,t)=>`<b class="${ok?"y":"n"}">${ok?"Giusto.":"Sbagliato."}</b> ${t}`;
+let uid=0;
+const body={
+mc:e=>`<div class="opts">${e.opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div><p class="out" aria-live="polite"></p>`,
+cl:e=>e.rows.map((r,j)=>`<div class="row" data-j="${j}"><p>${r[0]}</p><div class="chips">${e.opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div><p class="out" aria-live="polite" hidden></p></div>`).join(""),
+nu:e=>{const id="n"+(++uid);return `<form class="chips"><input id="${id}" inputmode="decimal" autocomplete="off" aria-label="Risposta"><label for="${id}">${e.unit}</label><button class="go">Verifica</button><button type="button" class="sol">Soluzione</button></form><p class="out" aria-live="polite"></p>`},
+op:()=>{const id="o"+(++uid);return `<textarea id="${id}" aria-label="La tua risposta" placeholder="La tua risposta"></textarea><button class="go">Mostra la traccia</button><div class="out" aria-live="polite"></div>`},
+or:e=>`<div class="opts">${e.steps.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div><p class="out" aria-live="polite"></p>`,
+lab:()=>`<div class="chips"><button class="go" data-a="1">Aggiungi server</button><button data-a="-1">Togli server</button><button data-v="100" class="sel" aria-pressed="true">100 punti per server</button><button data-v="1" aria-pressed="false">1 punto per server</button></div><div class="nums"><span><span class="big" id="mm"></span>spostate con il modulo</span><span><span class="big" id="mr"></span>spostate con l'anello</span></div><div class="lab"><svg viewBox="0 0 300 300" id="rg" role="img" aria-label="Anello: ogni colore è un server, i punti esterni sono chiavi spostate"></svg><div id="ld"></div></div><p class="out">Colori: tratti di ciascun server. Punti fuori dall'anello: chiavi appena spostate. Barre: percentuale di chiavi su ogni server.</p>`
+};
+const parse=s=>{s=s.trim().toLowerCase().replace(/%/g,"").replace(/[.,\s'](?=\d{3}(?!\d))/g,"").replace(",",".");const m=s.match(/^(\d+(?:\.\d+)?)\s*(k|m|mila|milioni)?$/);return m?m[1]*({k:1e3,mila:1e3,m:1e6,milioni:1e6}[m[2]]||1):NaN};
+const wire={
+mc:(e,el)=>el.addEventListener("click",v=>{const b=v.target.closest("button");if(!b)return;const i=+b.dataset.i;el.querySelectorAll("button").forEach((x,k)=>{x.disabled=true;if(k==e.ok)x.classList.add("ok")});if(i!=e.ok)b.classList.add("no");$(".out",el).innerHTML=verdict(i==e.ok,e.why)}),
+cl:(e,el)=>el.addEventListener("click",v=>{const b=v.target.closest("button");if(!b)return;const r=b.closest(".row"),d=e.rows[r.dataset.j],i=+b.dataset.i;r.querySelectorAll("button").forEach((x,k)=>{x.disabled=true;if(k==d[1])x.classList.add("ok")});if(i!=d[1])b.classList.add("no");const o=$(".out",r);o.hidden=false;o.innerHTML=verdict(i==d[1],d[2])}),
+nu:(e,el)=>{const o=$(".out",el);$("form",el).addEventListener("submit",v=>{v.preventDefault();const n=parse($("input",el).value);if(isNaN(n))o.textContent="Scrivi un numero, per esempio 2.500.";else if(n>=e.lo&&n<=e.hi)o.innerHTML=verdict(true,e.why);else o.innerHTML=verdict(false,n<e.lo?"È di più. Riprova o guarda la soluzione.":"È di meno. Riprova o guarda la soluzione.")});$(".sol",el).addEventListener("click",()=>o.innerHTML=e.why)},
+op:(e,el)=>$("button",el).addEventListener("click",()=>{$(".out",el).innerHTML=`<b>Una buona risposta tocca questi punti:</b><ul>${e.pts.map(p=>`<li>${p}</li>`).join("")}</ul>`}),
+or:(e,el)=>{let k=0;const o=$(".out",el);el.addEventListener("click",v=>{const b=v.target.closest("button");if(!b)return;if(+b.dataset.i!=e.ord[k]){o.innerHTML=verdict(false,"C'è un passo prima di questo.");return}b.disabled=true;b.classList.add("ok");b.textContent=`${++k}. ${b.textContent}`;o.innerHTML=k==e.ord.length?verdict(true,e.why):""})},
+lab:(e,el)=>{
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>16;h=Math.imul(h,2246822507);h^=h>>>13;h=Math.imul(h,3266489909);return(h^h>>>16)>>>0};
+const M=2**32,K=Array.from({length:10000},(_,i)=>hash("foto:"+i));
+let n=8,vn=100,prev=null;
+const pts=()=>{const a=[];for(let s=0;s<n;s++)for(let i=0;i<vn;i++)a.push([hash(`server-${s}-punto-${i}`),s]);return a.sort((x,y)=>x[0]-y[0])};
+const own=(a,h)=>{let l=0,r=a.length;while(l<r){const m=l+r>>1;a[m][0]<h?l=m+1:r=m}return a[l%a.length][1]};
+const col=s=>`hsl(${s*150%360} 62% ${s%2?58:46}%)`,xy=(h,r)=>{const t=h/M*2*Math.PI;return `${(150+r*Math.sin(t)).toFixed(2)} ${(150-r*Math.cos(t)).toFixed(2)}`};
+const pct=x=>Math.round(x*100)+"%";
+const draw=()=>{const a=pts(),now=K.map(h=>own(a,h)),mod=K.map(h=>h%n),mv=(x,y)=>x.filter((v,i)=>v!=y[i]).length/K.length;
+$("#mm").textContent=pct(prev?mv(mod,prev.mod):0);$("#mr").textContent=pct(prev?mv(now,prev.now):0);
+$("#rg").innerHTML=a.map(([h,s],i)=>{const p=a[(i+a.length-1)%a.length][0],big=((h-p+M)%M)>M/2?1:0;return `<path d="M${xy(p,112)}A112 112 0 ${big} 1 ${xy(h,112)}" fill="none" stroke="${col(s)}" stroke-width="26"/>`}).join("")+K.slice(0,300).map((h,i)=>prev&&prev.now[i]!=now[i]?`<circle cx="${xy(h,136).split(" ")[0]}" cy="${xy(h,136).split(" ")[1]}" r="3.5" fill="var(--ink)"/>`:"").join("")+`<text x="150" y="146" text-anchor="middle" fill="var(--ink)" font-size="30" font-weight="600">${n}</text><text x="150" y="168" text-anchor="middle" fill="var(--ink)" font-size="14">server</text>`;
+const c=Array(n).fill(0);now.forEach(s=>c[s]++);const mx=Math.max(...c);
+$("#ld").innerHTML=c.map((v,s)=>`<div class="bar"><span>S${s+1}</span><i style="width:${v/mx*100}%;background:${col(s)}"></i><span>${pct(v/K.length)}</span></div>`).join("");
+$("[data-a='1']",el).disabled=n>=12;$("[data-a='-1']",el).disabled=n<=2;return{now,mod}};
+let cur=draw();
+el.addEventListener("click",v=>{const b=v.target.closest("button");if(!b)return;if(b.dataset.a){prev=cur;n+=+b.dataset.a}else{prev=null;vn=+b.dataset.v;el.querySelectorAll("[data-v]").forEach(x=>{const on=x==b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)})}cur=draw()});
+}};
+for(const [k,list] of Object.entries(E)){
+const g=document.createElement("div");g.className="pr band";g.innerHTML=`<div class="in"><h3>Esercizi pratici</h3><ol>${P[k].map(([t,d])=>`<li><div><b>${t}</b>${d}</div></li>`).join("")}</ol></div>`;$("#"+k).append(g);
+const w=document.createElement("div");w.className="ex band";w.innerHTML=`<div class="in"><h3>${k=="all"?"Domande":"Quiz"}</h3></div>`;
+$("#"+k).append(w);
+for(const e of list){const d=document.createElement("div");d.className="q";d.innerHTML=`<div><small>${kind[e.t]}</small><div>${e.q}</div></div><div>${body[e.t](e)}</div>`;w.firstChild.append(d);wire[e.t](e,d.lastChild)}
+}
+}
+</script>
+</body>
+</html>
